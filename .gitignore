@@ -1,2 +1,4 @@
 *.o
 *.hi
+example*.txt
+input.txt
