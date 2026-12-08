@@ -1,6 +1,7 @@
 {-# LANGUAGE BangPatterns #-}
 module Day3 where
 
+import Grid
 import Data.List
 
 tmap = ["#...#", ".....", ".....", ".....", "#...#"]
@@ -9,13 +10,56 @@ tmap = ["#...#", ".....", ".....", ".....", "#...#"]
 -- For each tree, check against remaing trees for squares. 
 -- If a square is found, remove found trees from remaining for that tree and continue checking
 
-doChallenge :: [String] -> String
-doChallenge content =
+challenge :: [String] -> String
+challenge content =
     let tmaps = map lines content
         results = zip (map countSquaresInMap tmaps) tmaps
         format = \(squares, tmap) -> "There are " ++ show squares ++ " squares in this map:\n" ++ unlines tmap
         outs = map format results
     in "==Day 3==\n" ++ concat outs
+
+challengePt2 :: [String] -> String
+challengePt2 content =
+    let tmaps = map (fromNestedLists . lines) content
+        tsInMaps = map countTreesInMap tmaps
+        results = zip (map countSquares tsInMaps) tmaps
+        format = \(squares, tmap) -> "There are " ++ show squares ++ " squares in this map:\n" ++ showGrid tmap
+        outs = map format results
+    in "==Day 3==\n" ++ concat outs
+
+countTreesInMap :: Grid -> [Coord]
+countTreesInMap grid = go (Just (0,0)) []
+    where
+        go :: Maybe Coord -> [Coord] -> [Coord]
+        go index trees = 
+            case index of
+                Nothing -> reverse trees
+                Just coord -> go (nextCoord grid coord) (if isCellTree grid coord then (coord : trees) else trees)
+
+        isCellTree :: Grid -> Coord -> Bool
+        isCellTree grid coord =
+            case cell grid coord of
+                Nothing -> False
+                Just c -> c == '#'
+
+countSquares :: [Coord] -> Int
+countSquares = go 0
+    where
+        go :: Int -> [Coord] -> Int
+        go !acc (_ : _ : _ : [])  = acc
+        go !acc (c : cs) = go (accTreeSquares acc c cs) cs
+
+accTreeSquares :: Int -> Coord -> [Coord] -> Int
+accTreeSquares !acc p1 [] = acc
+accTreeSquares !acc p1 (p2 : rest) = 
+    let v1 = rotate CounterClock (vector p1 p2)
+        v2 = rotate Clockwise (vector p1 p2)
+        s1 = map (add v1) [p1, p2]
+        s2 = map (add v2) [p1, p2]
+    in if and (map (\r -> elem r rest) s1) || and (map (\r -> elem r rest) s2)
+        then accTreeSquares (acc + 1) p1 rest 
+        else accTreeSquares acc p1 rest
+
 
 countSquaresInMap :: [String] -> Int
 countSquaresInMap tmap = go 0 tmap
